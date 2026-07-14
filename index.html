@@ -211,6 +211,10 @@
         margin-left: 8px;
       }
 
+      .history-section .status {
+        color: #cccccc;
+      }
+
       .history {
         display: grid;
         gap: 12px;
@@ -387,7 +391,7 @@
           <div class="panel-copy">
             <p class="eyebrow">History</p>
             <h2 class="section-title">추첨 기록</h2>
-            <p class="sub">최근 결과를 위에서부터 보여줘요.</p>
+            <p class="sub">Supabase에 저장된 최근 결과를 위에서부터 보여줘요.</p>
           </div>
           <div class="history" id="history"></div>
           <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
@@ -395,7 +399,7 @@
       </section>
     </main>
 
-    <script>
+    <script type="module">
       const numbersEl = document.getElementById("numbers");
       const historyEl = document.getElementById("history");
       const emptyEl = document.getElementById("empty");
@@ -404,7 +408,12 @@
       const resetBtn = document.getElementById("resetBtn");
 
       const history = [];
+      const CONFIG_ENDPOINT = "/api/supabase-config";
+      const DEFAULT_TABLE_NAME = "lotto_draws";
       let drawTimer = null;
+      let supabaseClient = null;
+      let supabaseTable = DEFAULT_TABLE_NAME;
+      let supabaseReady = false;
 
       function pickLottoNumbers() {
         const pool = Array.from({ length: 45 }, (_, i) => i + 1);
@@ -455,10 +464,98 @@
         });
       }
 
+      function setStatus(message) {
+        statusEl.textContent = message;
+      }
+
+      async function loadSupabaseClient() {
+        try {
+          const response = await fetch(CONFIG_ENDPOINT, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`config request failed: ${response.status}`);
+          }
+
+          const config = await response.json();
+          if (!config.supabaseUrl || !config.supabaseAnonKey) {
+            throw new Error("missing supabase config");
+          }
+
+          const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
+          supabaseClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+            auth: {
+              autoRefreshToken: false,
+              persistSession: false,
+              detectSessionInUrl: false,
+            },
+          });
+          supabaseTable = config.supabaseTable || DEFAULT_TABLE_NAME;
+          supabaseReady = true;
+          setStatus("Supabase 연결 완료");
+        } catch (error) {
+          supabaseClient = null;
+          supabaseReady = false;
+          setStatus("Supabase 미설정 상태예요. 화면에는 표시되지만 DB 저장은 건너뜁니다.");
+        }
+      }
+
+      async function loadHistoryFromDatabase() {
+        if (!supabaseReady || !supabaseClient) {
+          return;
+        }
+
+        const { data, error } = await supabaseClient
+          .from(supabaseTable)
+          .select("numbers, created_at")
+          .order("created_at", { ascending: false })
+          .limit(10);
+
+        if (error) {
+          setStatus(`DB 불러오기 실패: ${error.message}`);
+          return;
+        }
+
+        history.length = 0;
+        (data || []).forEach((row) => {
+          if (Array.isArray(row.numbers)) {
+            history.push(row.numbers);
+          }
+        });
+
+        if (history.length > 0) {
+          renderNumbers(history[0]);
+        }
+        renderHistory();
+        if (history.length > 0) {
+          setStatus(`Supabase에서 ${history.length}개의 추첨 기록을 불러왔어요.`);
+        }
+      }
+
+      async function saveDrawToDatabase(numbers) {
+        if (!supabaseReady || !supabaseClient) {
+          return;
+        }
+
+        const { error } = await supabaseClient.from(supabaseTable).insert({
+          numbers,
+        });
+
+        if (error) {
+          throw error;
+        }
+      }
+
+      async function initializeApp() {
+        await loadSupabaseClient();
+        await loadHistoryFromDatabase();
+        if (history.length === 0) {
+          renderNumbers([1, 2, 3, 4, 5, 6]);
+        }
+      }
+
       drawBtn.addEventListener("click", () => {
         drawBtn.disabled = true;
         resetBtn.disabled = true;
-        statusEl.textContent = "추첨 중...";
+        setStatus("추첨 중...");
 
         if (drawTimer) {
           clearTimeout(drawTimer);
@@ -469,13 +566,23 @@
 
         drawTimer = setTimeout(() => {
           const picks = pickLottoNumbers();
-          history.unshift(picks);
           renderNumbers(picks);
-          renderHistory();
-          statusEl.textContent = `이번 추첨 결과: ${picks.join(", ")}`;
-          drawBtn.disabled = false;
-          resetBtn.disabled = false;
-          drawTimer = null;
+          saveDrawToDatabase(picks)
+            .then(() => {
+              history.unshift(picks);
+              renderHistory();
+              setStatus(`이번 추첨 결과: ${picks.join(", ")}`);
+            })
+            .catch((error) => {
+              history.unshift(picks);
+              renderHistory();
+              setStatus(`저장은 실패했지만 추첨은 완료됐어요: ${error.message}`);
+            })
+            .finally(() => {
+              drawBtn.disabled = false;
+              resetBtn.disabled = false;
+              drawTimer = null;
+            });
         }, 850);
       });
 
@@ -488,12 +595,12 @@
         numbersEl.innerHTML = "";
         historyEl.innerHTML = "";
         emptyEl.style.display = "block";
-        statusEl.textContent = "기록이 초기화되었습니다.";
+        setStatus(supabaseReady ? "표시만 초기화했어요. DB 기록은 남아 있습니다." : "기록이 초기화되었습니다.");
         drawBtn.disabled = false;
         resetBtn.disabled = false;
       });
 
-      renderNumbers([1, 2, 3, 4, 5, 6]);
+      initializeApp();
     </script>
   </body>
 </html>
