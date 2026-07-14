@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>로또 추첨기</title>
+    <style>
+      :root {
+        --primary: #0066cc;
+        --primary-focus: #0071e3;
+        --ink: #1d1d1f;
+        --muted: #6e6e73;
+        --canvas: #ffffff;
+        --canvas-parchment: #f5f5f7;
+        --surface-dark: #1d1d1f;
+        --surface-chip: rgba(210, 210, 215, 0.64);
+        --hairline: #e0e0e0;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "SF Pro Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--canvas-parchment);
+        padding: 0;
+      }
+
+      .app {
+        width: 100%;
+        display: grid;
+        gap: 0;
+      }
+
+      .section {
+        padding: 80px 24px;
+        animation: rise 0.7s ease both;
+      }
+
+      .hero {
+        background: var(--canvas);
+        border-bottom: 1px solid var(--hairline);
+        animation-delay: 0.04s;
+      }
+
+      .results {
+        background: var(--canvas-parchment);
+        border-bottom: 1px solid var(--hairline);
+        animation-delay: 0.1s;
+      }
+
+      .history-section {
+        background: var(--surface-dark);
+        color: #ffffff;
+        animation-delay: 0.16s;
+      }
+
+      .section-inner {
+        width: min(980px, 100%);
+        margin: 0 auto;
+        display: grid;
+        gap: 10px;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: clamp(3rem, 7vw, 4.6rem);
+        font-weight: 600;
+        line-height: 1.07;
+        letter-spacing: -0.03em;
+        max-width: 10ch;
+      }
+
+      .sub {
+        margin: 0;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.47;
+        max-width: 42rem;
+      }
+
+      .history-section .sub {
+        color: #cccccc;
+      }
+
+      .eyebrow {
+        margin: 0;
+        color: var(--primary);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.29;
+        letter-spacing: -0.01em;
+      }
+
+      .section-title {
+        margin: 0;
+        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: clamp(2rem, 4vw, 2.5rem);
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+
+      .history-section .section-title,
+      .history-section .empty {
+        color: #ffffff;
+      }
+
+      .history-section .eyebrow {
+        color: #2997ff;
+      }
+
+      .panel-copy {
+        display: grid;
+        gap: 8px;
+        margin-bottom: 24px;
+      }
+
+      .numbers {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+        gap: 16px;
+        margin-top: 32px;
+      }
+
+      .ball {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-weight: 600;
+        font-size: 1.35rem;
+        color: var(--ink);
+        background: var(--canvas);
+        border: 1px solid var(--hairline);
+        transform: translateY(8px) scale(0.94);
+        opacity: 0;
+        animation: pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .ball.main {
+        background: var(--primary);
+        color: #ffffff;
+        border-color: var(--primary);
+        animation: heroPulse 1.4s ease-in-out infinite;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 8px;
+      }
+
+      button {
+        border: 0;
+        border-radius: 999px;
+        padding: 11px 22px;
+        font: inherit;
+        font-size: 17px;
+        font-weight: 400;
+        cursor: pointer;
+        transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .primary {
+        color: #ffffff;
+        background: var(--primary);
+      }
+
+      .primary:hover,
+      .primary:focus-visible {
+        background: var(--primary-focus);
+      }
+
+      .secondary {
+        color: var(--primary);
+        background: var(--canvas);
+        border: 1px solid var(--hairline);
+      }
+
+      .secondary:hover,
+      .secondary:focus-visible {
+        border-color: var(--primary);
+      }
+
+      button:focus-visible {
+        outline: 2px solid var(--primary-focus);
+        outline-offset: 2px;
+      }
+
+      .status {
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.29;
+        margin-left: 8px;
+      }
+
+      .history {
+        display: grid;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .history-item {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 18px 20px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .tag {
+        color: #ffffff;
+        background: rgba(210, 210, 215, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 9999px;
+        padding: 8px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.29;
+      }
+
+      .history-numbers {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .small-ball {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--ink);
+        background: var(--canvas);
+        border: 1px solid var(--hairline);
+        animation: chipIn 0.35s ease both;
+      }
+
+      .empty {
+        color: var(--muted);
+        padding: 8px 2px 0;
+        font-size: 14px;
+      }
+
+      @keyframes pop {
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @keyframes floatIn {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @keyframes chipIn {
+        from {
+          opacity: 0;
+          transform: scale(0.85) translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1) translateY(0);
+        }
+      }
+
+      @keyframes heroPulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+
+      .history-item {
+        animation: slideRow 0.4s ease both;
+      }
+
+      @keyframes slideRow {
+        from {
+          opacity: 0;
+          transform: translateX(14px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      @media (max-width: 640px) {
+        body {
+          background: var(--canvas);
+        }
+
+        .section {
+          padding: 64px 16px;
+        }
+
+        .controls {
+          flex-direction: column;
+          align-items: stretch;
+          width: 100%;
+        }
+
+        button {
+          width: 100%;
+        }
+
+        .status {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section class="section hero">
+        <div class="section-inner">
+          <p class="eyebrow">Lotto Draw</p>
+          <h1>로또 추첨기</h1>
+          <p class="sub">버튼을 누르면 1부터 45까지 중복 없이 6개의 번호를 뽑아줘요. Apple식 미니멀 톤으로 결과만 또렷하게 보여줍니다.</p>
+        </div>
+      </section>
+
+      <section class="section results" aria-label="로또 추첨 결과">
+        <div class="section-inner">
+          <div class="panel-copy">
+            <p class="eyebrow">Today</p>
+            <h2 class="section-title">이번 추첨 번호</h2>
+            <p class="sub">중복 없이 6개를 뽑고, 마지막 번호는 파란색으로 강조합니다.</p>
+          </div>
+          <div class="numbers" id="numbers" aria-live="polite"></div>
+          <div class="controls">
+            <button class="primary" id="drawBtn">추첨하기</button>
+            <button class="secondary" id="resetBtn">기록 초기화</button>
+            <div class="status" id="status">아직 추첨 전입니다.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section history-section" aria-label="추첨 기록">
+        <div class="section-inner">
+          <div class="panel-copy">
+            <p class="eyebrow">History</p>
+            <h2 class="section-title">추첨 기록</h2>
+            <p class="sub">최근 결과를 위에서부터 보여줘요.</p>
+          </div>
+          <div class="history" id="history"></div>
+          <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const numbersEl = document.getElementById("numbers");
+      const historyEl = document.getElementById("history");
+      const emptyEl = document.getElementById("empty");
+      const statusEl = document.getElementById("status");
+      const drawBtn = document.getElementById("drawBtn");
+      const resetBtn = document.getElementById("resetBtn");
+
+      const history = [];
+      let drawTimer = null;
+
+      function pickLottoNumbers() {
+        const pool = Array.from({ length: 45 }, (_, i) => i + 1);
+        const picks = [];
+        while (picks.length < 6) {
+          const index = Math.floor(Math.random() * pool.length);
+          picks.push(pool.splice(index, 1)[0]);
+        }
+        return picks.sort((a, b) => a - b);
+      }
+
+      function renderNumbers(numbers) {
+        numbersEl.innerHTML = "";
+        numbers.forEach((number, index) => {
+          const ball = document.createElement("div");
+          ball.className = `ball ${index === 5 ? "main" : ""}`;
+          ball.style.animationDelay = `${index * 90}ms`;
+          ball.textContent = number;
+          numbersEl.appendChild(ball);
+        });
+      }
+
+      function renderHistory() {
+        historyEl.innerHTML = "";
+        emptyEl.style.display = history.length ? "none" : "block";
+
+        history.forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+
+          const tag = document.createElement("span");
+          tag.className = "tag";
+          tag.textContent = `${history.length - index}회차`;
+
+          const nums = document.createElement("div");
+          nums.className = "history-numbers";
+
+          item.forEach((num) => {
+            const chip = document.createElement("span");
+            chip.className = "small-ball";
+            chip.textContent = num;
+            nums.appendChild(chip);
+          });
+
+          row.appendChild(tag);
+          row.appendChild(nums);
+          historyEl.appendChild(row);
+        });
+      }
+
+      drawBtn.addEventListener("click", () => {
+        drawBtn.disabled = true;
+        resetBtn.disabled = true;
+        statusEl.textContent = "추첨 중...";
+
+        if (drawTimer) {
+          clearTimeout(drawTimer);
+        }
+
+        const preview = Array.from({ length: 6 }, () => Math.floor(Math.random() * 45) + 1);
+        renderNumbers(preview);
+
+        drawTimer = setTimeout(() => {
+          const picks = pickLottoNumbers();
+          history.unshift(picks);
+          renderNumbers(picks);
+          renderHistory();
+          statusEl.textContent = `이번 추첨 결과: ${picks.join(", ")}`;
+          drawBtn.disabled = false;
+          resetBtn.disabled = false;
+          drawTimer = null;
+        }, 850);
+      });
+
+      resetBtn.addEventListener("click", () => {
+        if (drawTimer) {
+          clearTimeout(drawTimer);
+          drawTimer = null;
+        }
+        history.length = 0;
+        numbersEl.innerHTML = "";
+        historyEl.innerHTML = "";
+        emptyEl.style.display = "block";
+        statusEl.textContent = "기록이 초기화되었습니다.";
+        drawBtn.disabled = false;
+        resetBtn.disabled = false;
+      });
+
+      renderNumbers([1, 2, 3, 4, 5, 6]);
+    </script>
+  </body>
+</html>
