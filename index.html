@@ -478,6 +478,19 @@
         statusEl.textContent = message;
       }
 
+      function trackLottoDraw(numbers) {
+        if (typeof window.gtag !== "function") {
+          return;
+        }
+
+        window.gtag("event", "lotto_draw_click", {
+          event_category: "engagement",
+          event_label: numbers.join(", "),
+          lotto_numbers: numbers.join(", "),
+          lotto_count: numbers.length,
+        });
+      }
+
       async function loadSupabaseClient() {
         try {
           const response = await fetch(CONFIG_ENDPOINT, { cache: "no-store" });
@@ -577,6 +590,7 @@
         drawTimer = setTimeout(() => {
           const picks = pickLottoNumbers();
           renderNumbers(picks);
+          trackLottoDraw(picks);
           saveDrawToDatabase(picks)
             .then(() => {
               history.unshift(picks);
