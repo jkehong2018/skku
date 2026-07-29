@@ -11,8 +11,9 @@
       function gtag() {
         dataLayer.push(arguments);
       }
+      const gaDebug = new URLSearchParams(window.location.search).has("ga_debug") || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
       gtag("js", new Date());
-      gtag("config", "G-NDLKR2NSP3");
+      gtag("config", "G-NDLKR2NSP3", gaDebug ? { debug_mode: true } : {});
     </script>
     <style>
       :root {
@@ -484,10 +485,12 @@
         }
 
         window.gtag("event", "lotto_draw_click", {
+          send_to: "G-NDLKR2NSP3",
           event_category: "engagement",
           event_label: numbers.join(", "),
           lotto_numbers: numbers.join(", "),
           lotto_count: numbers.length,
+          debug_mode: gaDebug,
         });
       }
 
