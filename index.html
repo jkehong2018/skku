@@ -210,6 +210,40 @@
         border-color: var(--primary);
       }
 
+.image-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.image-view {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 22px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 30%),
+    radial-gradient(circle at 80% 30%, rgba(245, 158, 11, 0.18), transparent 28%),
+    linear-gradient(160deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.86));
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.image-view img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.image-placeholder {
+  color: var(--muted);
+  text-align: center;
+  padding: 24px;
+  line-height: 1.6;
+}
+
       button:focus-visible {
         outline: 2px solid var(--primary-focus);
         outline-offset: 2px;
@@ -397,6 +431,21 @@
         </div>
       </section>
 
+      <section class="panel" aria-label="이미지 생성 결과">
+    <strong>이미지 결과</strong>
+  <div class="image-panel">
+    <div class="image-view" id="imageView">
+      <div class="image-placeholder" id="imagePlaceholder">
+        아직 이미지가 없어요. 추첨하기를 누르면 번호와 함께 이미지 생성도 시도합니다.
+      </div>
+    </div>
+    <div class="note" id="imageNote">
+      API Key와 Endpoint를 직접 입력하면, 추첨한 번호를 프롬프트에 넣어 이미지를 생성합니다.
+    </div>
+  </div>
+</section>
+      
+
       <section class="section history-section" aria-label="추첨 기록">
         <div class="section-inner">
           <div class="panel-copy">
@@ -408,6 +457,28 @@
           <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
         </div>
       </section>
+
+      
+    <section class="panel" aria-label="추첨 기록">
+      <strong>추첨 기록</strong>
+      <div class="history" id="history"></div>
+      <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
+    </section>
+
+    <section class="panel" aria-label="이미지 생성 결과">
+      <strong>이미지 결과</strong>
+      <div class="image-panel">
+        <div class="image-view" id="imageView">
+          <div class="image-placeholder" id="imagePlaceholder">
+            아직 이미지가 없어요. 추첨하기를 누르면 번호와 함께 이미지 생성도 시도합니다.
+        </div>
+      </div>
+      <div class="note" id="imageNote">
+      API Key와 Endpoint를 직접 입력하면, 추첨한 번호를 프롬프트에 넣어 이미지를 생성합니다.
+      </div>
+    </div>
+  </section> 
+
     </main>
 
     <script type="module">
@@ -417,8 +488,85 @@
       const statusEl = document.getElementById("status");
       const drawBtn = document.getElementById("drawBtn");
       const resetBtn = document.getElementById("resetBtn");
+      const imageViewEl = document.getElementById("imageView");
+      const imagePlaceholderEl = document.getElementById("imagePlaceholder");
+      const imageNoteEl = document.getElementById("imageNote");
 
       const history = [];
+      const storageKeys = {
+  apiKey: "lotto_api_key",
+  endpoint: "lotto_api_endpoint",
+  model: "lotto_api_model",
+  prompt: "lotto_api_prompt",
+};
+
+function setPreviewMessage(message, isError = false) {
+  imageViewEl.innerHTML = "";
+  const el = document.createElement("div");
+  el.className = "image-placeholder";
+  el.textContent = message;
+  if (isError) el.style.color = "#fca5a5";
+  imageViewEl.appendChild(el);
+}
+
+function showImage(url) {
+  imageViewEl.innerHTML = "";
+  const img = document.createElement("img");
+  img.alt = "generated image";
+  img.src = url;
+  imageViewEl.appendChild(img);
+}
+
+async function generateImage(picks) {
+  const apiKey = localStorage.getItem(storageKeys.apiKey) || "";
+  const endpoint = localStorage.getItem(storageKeys.endpoint) || "";
+  const model = localStorage.getItem(storageKeys.model) || "soul2";
+  const prompt =
+    localStorage.getItem(storageKeys.prompt) ||
+    "A premium editorial poster showing lotto balls, cinematic lighting, dark blue background, glossy spheres, modern design";
+
+  if (!apiKey || !endpoint) {
+    setPreviewMessage("이미지를 만들려면 API Key와 Endpoint를 입력해야 해요.", true);
+    imageNoteEl.textContent = "API 정보를 먼저 저장한 뒤 다시 추첨해 주세요.";
+    return;
+  }
+
+  setPreviewMessage("이미지 생성 중...");
+  imageNoteEl.textContent = "요청을 보내는 중입니다.";
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: model || "soul2",
+      prompt: `${prompt}\nWinning lotto numbers: ${picks.join(", ")}`,
+      numbers: picks,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`이미지 생성 실패: ${response.status}`);
+  }
+
+  const data = await response.json();
+  const imageUrl =
+    data.image_url ||
+    data.imageUrl ||
+    data.url ||
+    data.output?.[0]?.url ||
+    data.data?.[0]?.url;
+
+  if (!imageUrl) {
+    throw new Error("응답에서 이미지 URL을 찾지 못했어요.");
+  }
+
+  showImage(imageUrl);
+  imageNoteEl.textContent = `모델: ${model}`;
+}
+
       const CONFIG_ENDPOINT = "/api/supabase-config";
       const DEFAULT_TABLE_NAME = "lotto_draws";
       let drawTimer = null;
