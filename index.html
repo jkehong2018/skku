@@ -4,28 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>로또 추첨기</title>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-NDLKR2NSP3"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      const gaDebug = new URLSearchParams(window.location.search).has("ga_debug") || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-      gtag("js", new Date());
-      gtag("config", "G-NDLKR2NSP3", gaDebug ? { debug_mode: true } : {});
-    </script>
     <style>
       :root {
-        --primary: #0066cc;
-        --primary-focus: #0071e3;
-        --ink: #1d1d1f;
-        --muted: #6e6e73;
-        --canvas: #ffffff;
-        --canvas-parchment: #f5f5f7;
-        --surface-dark: #1d1d1f;
-        --surface-chip: rgba(210, 210, 215, 0.64);
-        --hairline: #e0e0e0;
+        --panel: rgba(15, 23, 42, 0.72);
+        --panel-border: rgba(148, 163, 184, 0.18);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
       }
 
       * {
@@ -35,108 +19,59 @@
       body {
         margin: 0;
         min-height: 100vh;
-        font-family: "SF Pro Text", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: var(--ink);
-        background: var(--canvas-parchment);
-        padding: 0;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(circle at top, rgba(56, 189, 248, 0.18), transparent 30%),
+          radial-gradient(circle at right bottom, rgba(245, 158, 11, 0.16), transparent 28%),
+          linear-gradient(160deg, #020617 0%, #0f172a 55%, #111827 100%);
+        display: grid;
+        place-items: center;
+        padding: 24px;
       }
 
       .app {
-        width: 100%;
+        width: min(1100px, 100%);
         display: grid;
-        gap: 0;
+        gap: 20px;
       }
 
-      .section {
-        padding: 80px 24px;
-        animation: rise 0.7s ease both;
+      .hero,
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--panel-border);
+        border-radius: 24px;
+        backdrop-filter: blur(14px);
+        box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
       }
 
       .hero {
-        background: var(--canvas);
-        border-bottom: 1px solid var(--hairline);
-        animation-delay: 0.04s;
+        padding: 28px;
       }
 
-      .results {
-        background: var(--canvas-parchment);
-        border-bottom: 1px solid var(--hairline);
-        animation-delay: 0.1s;
-      }
-
-      .history-section {
-        background: var(--surface-dark);
-        color: #ffffff;
-        animation-delay: 0.16s;
-      }
-
-      .section-inner {
-        width: min(980px, 100%);
-        margin: 0 auto;
+      .panel {
+        padding: 24px;
         display: grid;
-        gap: 10px;
+        gap: 20px;
       }
 
       h1 {
         margin: 0;
-        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: clamp(3rem, 7vw, 4.6rem);
-        font-weight: 600;
-        line-height: 1.07;
-        letter-spacing: -0.03em;
-        max-width: 10ch;
+        font-size: clamp(2rem, 5vw, 4rem);
+        letter-spacing: -0.04em;
       }
 
       .sub {
         margin: 0;
         color: var(--muted);
-        font-size: 17px;
-        line-height: 1.47;
-        max-width: 42rem;
-      }
-
-      .history-section .sub {
-        color: #cccccc;
-      }
-
-      .eyebrow {
-        margin: 0;
-        color: var(--primary);
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1.29;
-        letter-spacing: -0.01em;
-      }
-
-      .section-title {
-        margin: 0;
-        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: clamp(2rem, 4vw, 2.5rem);
-        font-weight: 600;
-        line-height: 1.1;
-        letter-spacing: -0.03em;
-      }
-
-      .history-section .section-title,
-      .history-section .empty {
-        color: #ffffff;
-      }
-
-      .history-section .eyebrow {
-        color: #2997ff;
-      }
-
-      .panel-copy {
-        display: grid;
-        gap: 8px;
-        margin-bottom: 24px;
+        line-height: 1.6;
       }
 
       .numbers {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
-        gap: 16px;
-        margin-top: 32px;
+        grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+        gap: 12px;
+        min-height: 92px;
       }
 
       .ball {
@@ -144,435 +79,308 @@
         border-radius: 50%;
         display: grid;
         place-items: center;
-        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-weight: 600;
-        font-size: 1.35rem;
-        color: var(--ink);
-        background: var(--canvas);
-        border: 1px solid var(--hairline);
-        transform: translateY(8px) scale(0.94);
-        opacity: 0;
-        animation: pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        font-weight: 800;
+        font-size: 1.2rem;
+        color: #0f172a;
+        background: linear-gradient(180deg, #f8fafc, #cbd5e1);
       }
 
       .ball.main {
-        background: var(--primary);
-        color: #ffffff;
-        border-color: var(--primary);
-        animation: heroPulse 1.4s ease-in-out infinite;
+        background: linear-gradient(180deg, #7dd3fc, #38bdf8);
       }
 
       .controls {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 12px;
         align-items: center;
-        margin-top: 8px;
       }
 
       button {
         border: 0;
         border-radius: 999px;
-        padding: 11px 22px;
+        padding: 14px 20px;
         font: inherit;
-        font-size: 17px;
-        font-weight: 400;
+        font-weight: 700;
         cursor: pointer;
-        transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
       }
 
-      button:hover {
-        transform: translateY(-1px);
-      }
-
-      button:active {
-        transform: translateY(0);
+      button:disabled {
+        opacity: 0.65;
+        cursor: not-allowed;
       }
 
       .primary {
-        color: #ffffff;
-        background: var(--primary);
-      }
-
-      .primary:hover,
-      .primary:focus-visible {
-        background: var(--primary-focus);
+        color: #082f49;
+        background: linear-gradient(135deg, #67e8f9, #38bdf8);
       }
 
       .secondary {
-        color: var(--primary);
-        background: var(--canvas);
-        border: 1px solid var(--hairline);
-      }
-
-      .secondary:hover,
-      .secondary:focus-visible {
-        border-color: var(--primary);
-      }
-
-.image-panel {
-  display: grid;
-  gap: 12px;
-}
-
-.image-view {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 22px;
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  background:
-    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 30%),
-    radial-gradient(circle at 80% 30%, rgba(245, 158, 11, 0.18), transparent 28%),
-    linear-gradient(160deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.86));
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  position: relative;
-}
-
-.image-view img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.image-placeholder {
-  color: var(--muted);
-  text-align: center;
-  padding: 24px;
-  line-height: 1.6;
-}
-
-      button:focus-visible {
-        outline: 2px solid var(--primary-focus);
-        outline-offset: 2px;
+        color: var(--text);
+        background: rgba(148, 163, 184, 0.14);
+        border: 1px solid rgba(148, 163, 184, 0.2);
       }
 
       .status {
         color: var(--muted);
-        font-size: 14px;
-        line-height: 1.29;
-        margin-left: 8px;
-      }
-
-      .history-section .status {
-        color: #cccccc;
+        font-size: 0.95rem;
       }
 
       .history {
         display: grid;
         gap: 12px;
-        margin-top: 24px;
       }
 
       .history-item {
         display: flex;
         flex-wrap: wrap;
-        gap: 12px;
+        gap: 10px;
         align-items: center;
-        padding: 18px 20px;
+        padding: 14px 16px;
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(15, 23, 42, 0.5);
+        border: 1px solid rgba(148, 163, 184, 0.12);
       }
 
       .tag {
-        color: #ffffff;
-        background: rgba(210, 210, 215, 0.18);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 9999px;
-        padding: 8px 14px;
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 1.29;
+        color: #0f172a;
+        background: linear-gradient(135deg, #fde68a, #f59e0b);
+        border-radius: 999px;
+        padding: 6px 10px;
+        font-size: 0.8rem;
+        font-weight: 800;
       }
 
       .history-numbers {
         display: flex;
         flex-wrap: wrap;
-        gap: 10px;
+        gap: 8px;
       }
 
       .small-ball {
-        width: 38px;
-        height: 38px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         display: grid;
         place-items: center;
-        font-family: "SF Pro Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        font-size: 14px;
-        font-weight: 600;
-        color: var(--ink);
-        background: var(--canvas);
-        border: 1px solid var(--hairline);
-        animation: chipIn 0.35s ease both;
+        font-size: 0.9rem;
+        font-weight: 800;
+        color: #0f172a;
+        background: #e2e8f0;
       }
 
-      .empty {
+      .settings {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .field label {
+        font-size: 0.9rem;
         color: var(--muted);
-        padding: 8px 2px 0;
-        font-size: 14px;
       }
 
-      @keyframes pop {
-        to {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
+      .field input,
+      .field textarea {
+        width: 100%;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.55);
+        color: var(--text);
+        padding: 12px 14px;
+        font: inherit;
+        outline: none;
       }
 
-      @keyframes floatIn {
-        from {
-          opacity: 0;
-          transform: translateY(18px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
+      .field textarea {
+        min-height: 110px;
+        resize: vertical;
       }
 
-      @keyframes chipIn {
-        from {
-          opacity: 0;
-          transform: scale(0.85) translateY(6px);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1) translateY(0);
-        }
+      .image-panel {
+        display: grid;
+        gap: 12px;
       }
 
-      @keyframes heroPulse {
-        0%,
-        100% {
-          transform: scale(1);
-        }
-        50% {
-          transform: scale(1.05);
-        }
+      .image-view {
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        border-radius: 22px;
+        border: 1px solid rgba(148, 163, 184, 0.14);
+        background:
+          radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 30%),
+          radial-gradient(circle at 80% 30%, rgba(245, 158, 11, 0.18), transparent 28%),
+          linear-gradient(160deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.86));
+        overflow: hidden;
+        display: grid;
+        place-items: center;
       }
 
-      .history-item {
-        animation: slideRow 0.4s ease both;
+      .image-view img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
       }
 
-      @keyframes slideRow {
-        from {
-          opacity: 0;
-          transform: translateX(14px);
-        }
-        to {
-          opacity: 1;
-          transform: translateX(0);
-        }
+      .image-placeholder {
+        color: var(--muted);
+        text-align: center;
+        padding: 24px;
+        line-height: 1.6;
       }
 
-      @keyframes rise {
-        from {
-          opacity: 0;
-          transform: translateY(18px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
+      .note {
+        color: var(--muted);
+        font-size: 0.9rem;
+        line-height: 1.5;
       }
 
       @media (max-width: 640px) {
         body {
-          background: var(--canvas);
+          padding: 16px;
         }
 
-        .section {
-          padding: 64px 16px;
+        .hero,
+        .panel {
+          border-radius: 20px;
+          padding: 18px;
         }
 
         .controls {
           flex-direction: column;
           align-items: stretch;
-          width: 100%;
         }
 
         button {
           width: 100%;
         }
 
-        .status {
-          margin-left: 0;
+        .settings {
+          grid-template-columns: 1fr;
         }
       }
     </style>
   </head>
   <body>
     <main class="app">
-      <section class="section hero">
-        <div class="section-inner">
-          <p class="eyebrow">Lotto Draw</p>
-          <h1>로또 추첨기</h1>
-          <p class="sub">버튼을 누르면 1부터 45까지 중복 없이 6개의 번호를 뽑아줘요. Apple식 미니멀 톤으로 결과만 또렷하게 보여줍니다.</p>
+      <section class="hero">
+        <h1>로또 추첨기</h1>
+        <p class="sub">번호 추첨을 누르면 아래에서 이미지 생성도 함께 시도합니다. 모델은 <code>soul2</code>를 사용합니다.</p>
+      </section>
+
+      <section class="panel">
+        <div class="numbers" id="numbers" aria-live="polite"></div>
+
+        <div class="settings">
+          <div class="field">
+            <label for="apiKey">Higgsfield API Key</label>
+            <input id="apiKey" type="password" placeholder="웹사이트에서 발급받은 키" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="endpoint">API Endpoint</label>
+            <input id="endpoint" type="url" placeholder="이미지 생성 endpoint" />
+          </div>
+          <div class="field">
+            <label for="model">Model</label>
+            <input id="model" type="text" value="soul2" />
+          </div>
+          <div class="field full">
+            <label for="prompt">Image Prompt</label>
+            <textarea id="prompt">A premium editorial poster showing lotto balls, cinematic lighting, dark blue background, glossy spheres, modern design</textarea>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="primary" id="drawBtn">번호 추첨받기 + 이미지 만들기</button>
+          <button class="secondary" id="resetBtn">기록 초기화</button>
+          <div class="status" id="status">아직 추첨 전입니다.</div>
         </div>
       </section>
 
-      <section class="section results" aria-label="로또 추첨 결과">
-        <div class="section-inner">
-          <div class="panel-copy">
-            <p class="eyebrow">Today</p>
-            <h2 class="section-title">이번 추첨 번호</h2>
-            <p class="sub">중복 없이 6개를 뽑고, 마지막 번호는 파란색으로 강조합니다.</p>
-          </div>
-          <div class="numbers" id="numbers" aria-live="polite"></div>
-          <div class="controls">
-            <button class="primary" id="drawBtn">추첨하기</button>
-            <button class="secondary" id="resetBtn">기록 초기화</button>
-            <div class="status" id="status">아직 추첨 전입니다.</div>
-          </div>
-        </div>
+      <section class="panel">
+        <strong>추첨 기록</strong>
+        <div class="history" id="history"></div>
+        <div class="status" id="empty">기록이 아직 없어요.</div>
       </section>
 
-      <section class="panel" aria-label="이미지 생성 결과">
-    <strong>이미지 결과</strong>
-  <div class="image-panel">
-    <div class="image-view" id="imageView">
-      <div class="image-placeholder" id="imagePlaceholder">
-        아직 이미지가 없어요. 추첨하기를 누르면 번호와 함께 이미지 생성도 시도합니다.
-      </div>
-    </div>
-    <div class="note" id="imageNote">
-      API Key와 Endpoint를 직접 입력하면, 추첨한 번호를 프롬프트에 넣어 이미지를 생성합니다.
-    </div>
-  </div>
-</section>
-      
-
-      <section class="section history-section" aria-label="추첨 기록">
-        <div class="section-inner">
-          <div class="panel-copy">
-            <p class="eyebrow">History</p>
-            <h2 class="section-title">추첨 기록</h2>
-            <p class="sub">Supabase에 저장된 최근 결과를 위에서부터 보여줘요.</p>
+      <section class="panel">
+        <strong>이미지 결과</strong>
+        <div class="image-panel">
+          <div class="image-view" id="imageView">
+            <div class="image-placeholder" id="imagePlaceholder">
+              아직 이미지가 없어요. 버튼을 누르면 생성 요청을 보냅니다.
+            </div>
           </div>
-          <div class="history" id="history"></div>
-          <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
+          <div class="note" id="imageNote">API 정보를 직접 입력하면 추첨 결과를 포함해 이미지를 생성합니다.</div>
         </div>
       </section>
-
-      
-    <section class="panel" aria-label="추첨 기록">
-      <strong>추첨 기록</strong>
-      <div class="history" id="history"></div>
-      <div class="empty" id="empty">기록이 아직 없어요. 첫 추첨을 시작해볼까요?</div>
-    </section>
-
-    <section class="panel" aria-label="이미지 생성 결과">
-      <strong>이미지 결과</strong>
-      <div class="image-panel">
-        <div class="image-view" id="imageView">
-          <div class="image-placeholder" id="imagePlaceholder">
-            아직 이미지가 없어요. 추첨하기를 누르면 번호와 함께 이미지 생성도 시도합니다.
-        </div>
-      </div>
-      <div class="note" id="imageNote">
-      API Key와 Endpoint를 직접 입력하면, 추첨한 번호를 프롬프트에 넣어 이미지를 생성합니다.
-      </div>
-    </div>
-  </section> 
-
     </main>
 
-    <script type="module">
+    <script>
       const numbersEl = document.getElementById("numbers");
       const historyEl = document.getElementById("history");
       const emptyEl = document.getElementById("empty");
       const statusEl = document.getElementById("status");
       const drawBtn = document.getElementById("drawBtn");
       const resetBtn = document.getElementById("resetBtn");
+      const apiKeyEl = document.getElementById("apiKey");
+      const endpointEl = document.getElementById("endpoint");
+      const modelEl = document.getElementById("model");
+      const promptEl = document.getElementById("prompt");
       const imageViewEl = document.getElementById("imageView");
-      const imagePlaceholderEl = document.getElementById("imagePlaceholder");
       const imageNoteEl = document.getElementById("imageNote");
-
       const history = [];
+      let timer = null;
+
       const storageKeys = {
-  apiKey: "lotto_api_key",
-  endpoint: "lotto_api_endpoint",
-  model: "lotto_api_model",
-  prompt: "lotto_api_prompt",
-};
+        apiKey: "lotto_api_key",
+        endpoint: "lotto_api_endpoint",
+        model: "lotto_api_model",
+        prompt: "lotto_api_prompt",
+      };
 
-function setPreviewMessage(message, isError = false) {
-  imageViewEl.innerHTML = "";
-  const el = document.createElement("div");
-  el.className = "image-placeholder";
-  el.textContent = message;
-  if (isError) el.style.color = "#fca5a5";
-  imageViewEl.appendChild(el);
-}
+      function loadSettings() {
+        apiKeyEl.value = localStorage.getItem(storageKeys.apiKey) || "";
+        endpointEl.value = localStorage.getItem(storageKeys.endpoint) || "";
+        modelEl.value = localStorage.getItem(storageKeys.model) || "soul2";
+        promptEl.value = localStorage.getItem(storageKeys.prompt) || promptEl.value;
+      }
 
-function showImage(url) {
-  imageViewEl.innerHTML = "";
-  const img = document.createElement("img");
-  img.alt = "generated image";
-  img.src = url;
-  imageViewEl.appendChild(img);
-}
+      function saveSettings() {
+        localStorage.setItem(storageKeys.apiKey, apiKeyEl.value.trim());
+        localStorage.setItem(storageKeys.endpoint, endpointEl.value.trim());
+        localStorage.setItem(storageKeys.model, modelEl.value.trim() || "soul2");
+        localStorage.setItem(storageKeys.prompt, promptEl.value);
+      }
 
-async function generateImage(picks) {
-  const apiKey = localStorage.getItem(storageKeys.apiKey) || "";
-  const endpoint = localStorage.getItem(storageKeys.endpoint) || "";
-  const model = localStorage.getItem(storageKeys.model) || "soul2";
-  const prompt =
-    localStorage.getItem(storageKeys.prompt) ||
-    "A premium editorial poster showing lotto balls, cinematic lighting, dark blue background, glossy spheres, modern design";
+      function setPreviewMessage(message, isError = false) {
+        imageViewEl.innerHTML = "";
+        const el = document.createElement("div");
+        el.className = "image-placeholder";
+        el.textContent = message;
+        if (isError) {
+          el.style.color = "#fca5a5";
+        }
+        imageViewEl.appendChild(el);
+      }
 
-  if (!apiKey || !endpoint) {
-    setPreviewMessage("이미지를 만들려면 API Key와 Endpoint를 입력해야 해요.", true);
-    imageNoteEl.textContent = "API 정보를 먼저 저장한 뒤 다시 추첨해 주세요.";
-    return;
-  }
-
-  setPreviewMessage("이미지 생성 중...");
-  imageNoteEl.textContent = "요청을 보내는 중입니다.";
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: model || "soul2",
-      prompt: `${prompt}\nWinning lotto numbers: ${picks.join(", ")}`,
-      numbers: picks,
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`이미지 생성 실패: ${response.status}`);
-  }
-
-  const data = await response.json();
-  const imageUrl =
-    data.image_url ||
-    data.imageUrl ||
-    data.url ||
-    data.output?.[0]?.url ||
-    data.data?.[0]?.url;
-
-  if (!imageUrl) {
-    throw new Error("응답에서 이미지 URL을 찾지 못했어요.");
-  }
-
-  showImage(imageUrl);
-  imageNoteEl.textContent = `모델: ${model}`;
-}
-
-      const CONFIG_ENDPOINT = "/api/supabase-config";
-      const DEFAULT_TABLE_NAME = "lotto_draws";
-      let drawTimer = null;
-      let supabaseClient = null;
-      let supabaseTable = DEFAULT_TABLE_NAME;
-      let supabaseReady = false;
+      function showImage(url) {
+        imageViewEl.innerHTML = "";
+        const img = document.createElement("img");
+        img.alt = "generated image";
+        img.src = url;
+        imageViewEl.appendChild(img);
+      }
 
       function pickLottoNumbers() {
         const pool = Array.from({ length: 45 }, (_, i) => i + 1);
@@ -589,7 +397,6 @@ async function generateImage(picks) {
         numbers.forEach((number, index) => {
           const ball = document.createElement("div");
           ball.className = `ball ${index === 5 ? "main" : ""}`;
-          ball.style.animationDelay = `${index * 90}ms`;
           ball.textContent = number;
           numbersEl.appendChild(ball);
         });
@@ -598,184 +405,123 @@ async function generateImage(picks) {
       function renderHistory() {
         historyEl.innerHTML = "";
         emptyEl.style.display = history.length ? "none" : "block";
-
         history.forEach((item, index) => {
           const row = document.createElement("div");
           row.className = "history-item";
-
           const tag = document.createElement("span");
           tag.className = "tag";
           tag.textContent = `${history.length - index}회차`;
-
           const nums = document.createElement("div");
           nums.className = "history-numbers";
-
           item.forEach((num) => {
             const chip = document.createElement("span");
             chip.className = "small-ball";
             chip.textContent = num;
             nums.appendChild(chip);
           });
-
           row.appendChild(tag);
           row.appendChild(nums);
           historyEl.appendChild(row);
         });
       }
 
-      function setStatus(message) {
-        statusEl.textContent = message;
-      }
+      async function generateImage(picks) {
+        const apiKey = apiKeyEl.value.trim();
+        const endpoint = endpointEl.value.trim();
+        const model = modelEl.value.trim() || "soul2";
+        const prompt = promptEl.value.trim();
 
-      function trackLottoDraw(numbers) {
-        if (typeof window.gtag !== "function") {
+        saveSettings();
+
+        if (!apiKey || !endpoint) {
+          setPreviewMessage("이미지를 만들려면 API Key와 Endpoint를 입력해야 해요.", true);
+          imageNoteEl.textContent = "API 정보를 먼저 입력한 뒤 다시 추첨해 주세요.";
           return;
         }
 
-        window.gtag("event", "lotto_draw_click", {
-          send_to: "G-NDLKR2NSP3",
-          event_category: "engagement",
-          event_label: numbers.join(", "),
-          lotto_numbers: numbers.join(", "),
-          lotto_count: numbers.length,
-          debug_mode: gaDebug,
-        });
-      }
+        setPreviewMessage("이미지 생성 중...");
+        imageNoteEl.textContent = "요청을 보내는 중입니다.";
 
-      async function loadSupabaseClient() {
-        try {
-          const response = await fetch(CONFIG_ENDPOINT, { cache: "no-store" });
-          if (!response.ok) {
-            throw new Error(`config request failed: ${response.status}`);
-          }
-
-          const config = await response.json();
-          if (!config.supabaseUrl || !config.supabaseAnonKey) {
-            throw new Error("missing supabase config");
-          }
-
-          const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2");
-          supabaseClient = createClient(config.supabaseUrl, config.supabaseAnonKey, {
-            auth: {
-              autoRefreshToken: false,
-              persistSession: false,
-              detectSessionInUrl: false,
-            },
-          });
-          supabaseTable = config.supabaseTable || DEFAULT_TABLE_NAME;
-          supabaseReady = true;
-          setStatus("Supabase 연결 완료");
-        } catch (error) {
-          supabaseClient = null;
-          supabaseReady = false;
-          setStatus("Supabase 미설정 상태예요. 화면에는 표시되지만 DB 저장은 건너뜁니다.");
-        }
-      }
-
-      async function loadHistoryFromDatabase() {
-        if (!supabaseReady || !supabaseClient) {
-          return;
-        }
-
-        const { data, error } = await supabaseClient
-          .from(supabaseTable)
-          .select("numbers, created_at")
-          .order("created_at", { ascending: false })
-          .limit(10);
-
-        if (error) {
-          setStatus(`DB 불러오기 실패: ${error.message}`);
-          return;
-        }
-
-        history.length = 0;
-        (data || []).forEach((row) => {
-          if (Array.isArray(row.numbers)) {
-            history.push(row.numbers);
-          }
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            prompt: `${prompt}\nWinning lotto numbers: ${picks.join(", ")}`,
+            numbers: picks,
+          }),
         });
 
-        if (history.length > 0) {
-          renderNumbers(history[0]);
-        }
-        renderHistory();
-        if (history.length > 0) {
-          setStatus(`Supabase에서 ${history.length}개의 추첨 기록을 불러왔어요.`);
-        }
-      }
-
-      async function saveDrawToDatabase(numbers) {
-        if (!supabaseReady || !supabaseClient) {
-          return;
+        if (!response.ok) {
+          throw new Error(`이미지 생성 실패: ${response.status}`);
         }
 
-        const { error } = await supabaseClient.from(supabaseTable).insert({
-          numbers,
-        });
+        const data = await response.json();
+        const imageUrl =
+          data.image_url ||
+          data.imageUrl ||
+          data.url ||
+          data.output?.[0]?.url ||
+          data.data?.[0]?.url;
 
-        if (error) {
-          throw error;
+        if (!imageUrl) {
+          throw new Error("응답에서 이미지 URL을 찾지 못했어요.");
         }
-      }
 
-      async function initializeApp() {
-        await loadSupabaseClient();
-        await loadHistoryFromDatabase();
-        if (history.length === 0) {
-          renderNumbers([1, 2, 3, 4, 5, 6]);
-        }
+        showImage(imageUrl);
+        imageNoteEl.textContent = `모델: ${model}`;
       }
 
       drawBtn.addEventListener("click", () => {
         drawBtn.disabled = true;
         resetBtn.disabled = true;
-        setStatus("추첨 중...");
+        statusEl.textContent = "추첨 중...";
 
-        if (drawTimer) {
-          clearTimeout(drawTimer);
+        if (timer) {
+          clearTimeout(timer);
         }
 
         const preview = Array.from({ length: 6 }, () => Math.floor(Math.random() * 45) + 1);
         renderNumbers(preview);
 
-        drawTimer = setTimeout(() => {
+        timer = setTimeout(() => {
           const picks = pickLottoNumbers();
+          history.unshift(picks);
           renderNumbers(picks);
-          trackLottoDraw(picks);
-          saveDrawToDatabase(picks)
-            .then(() => {
-              history.unshift(picks);
-              renderHistory();
-              setStatus(`이번 추첨 결과: ${picks.join(", ")}`);
-            })
-            .catch((error) => {
-              history.unshift(picks);
-              renderHistory();
-              setStatus(`저장은 실패했지만 추첨은 완료됐어요: ${error.message}`);
-            })
-            .finally(() => {
-              drawBtn.disabled = false;
-              resetBtn.disabled = false;
-              drawTimer = null;
-            });
+          renderHistory();
+          statusEl.textContent = `이번 추첨 결과: ${picks.join(", ")}`;
+
+          generateImage(picks).catch((error) => {
+            setPreviewMessage(error.message || "이미지 생성에 실패했어요.", true);
+            imageNoteEl.textContent = "Endpoint와 응답 형식을 확인해 주세요.";
+          });
+
+          drawBtn.disabled = false;
+          resetBtn.disabled = false;
         }, 850);
       });
 
       resetBtn.addEventListener("click", () => {
-        if (drawTimer) {
-          clearTimeout(drawTimer);
-          drawTimer = null;
+        if (timer) {
+          clearTimeout(timer);
         }
         history.length = 0;
         numbersEl.innerHTML = "";
         historyEl.innerHTML = "";
         emptyEl.style.display = "block";
-        setStatus(supabaseReady ? "표시만 초기화했어요. DB 기록은 남아 있습니다." : "기록이 초기화되었습니다.");
+        statusEl.textContent = "기록이 초기화되었습니다.";
+        setPreviewMessage("아직 이미지가 없어요. 버튼을 누르면 생성 요청을 보냅니다.");
+        imageNoteEl.textContent = "API 정보를 직접 입력하면 추첨 결과를 포함해 이미지를 생성합니다.";
         drawBtn.disabled = false;
         resetBtn.disabled = false;
       });
 
-      initializeApp();
+      loadSettings();
+      renderNumbers([1, 2, 3, 4, 5, 6]);
+      setPreviewMessage("아직 이미지가 없어요. 버튼을 누르면 생성 요청을 보냅니다.");
     </script>
   </body>
 </html>
